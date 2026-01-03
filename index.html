@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paste Aza - Bank Alert Generator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(90deg, #28a745, #20c997);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 28px; margin-bottom: 10px; }
+        .form-group {
+            padding: 25px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        input, select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #28a745;
+            box-shadow: 0 0 0 3px rgba(40,167,69,0.1);
+        }
+        .btn-generate {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        .btn-generate:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(40,167,69,0.4); }
+        .btn-generate:active { transform: translateY(0); }
+        .alert-preview {
+            background: #f8f9fa;
+            border: 2px solid #28a745;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px;
+            display: none;
+            animation: slideIn 0.5s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .txn-id { font-family: monospace; background: #28a745; color: white; padding: 8px 15px; border-radius: 25px; }
+        .bank-logos {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .bank-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: #ddd;
+        }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(40,167,69,0.4);
+            transform: translateX(400px);
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 1000;
+            max-width: 350px;
+        }
+        .notification.show { transform: translateX(0); }
+        .notification h3 { margin-bottom: 10px; }
+        .amount { font-size: 28px; font-weight: bold; color: #fff700; }
+        .vibrate { animation: shake 0.5s; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Paste Aza</h1>
+            <p>Generate Professional Bank Alerts</p>
+        </div>
+        
+        <div class="form-group">
+            <label>👤 Sender Name</label>
+            <input type="text" id="senderName" placeholder="John Doe" value="John Doe">
+            
+            <label>🏦 Sender Account</label>
+            <input type="text" id="senderAccount" placeholder="1234567890" value="1234567890">
+            
+            <label>🏦 Bank</label>
+            <select id="bank">
+                <option value="Zenith Bank">Zenith Bank</option>
+                <option value="UBA">UBA</option>
+                <option value="Access Bank">Access Bank</option>
+                <option value="First Bank">First Bank</option>
+                <option value="GTBank">GTBank</option>
+                <option value="Opay">Opay</option>
+                <option value="Palmpay">Palmpay</option>
+            </select>
+            
+            <label>💵 Amount (₦)</label>
+            <input type="text" id="amount" placeholder="500,000" value="500,000">
+            
+            <label>📝 Narration</label>
+            <input type="text" id="narration" placeholder="Salary Payment" value="Salary Payment">
+            
+            <button class="btn-generate" onclick="generateAlert()">
+                🚀 SEND FAKE BANK ALERT
+            </button>
+        </div>
+        
+        <div id="alertPreview" class="alert-preview">
+            <h3>✅ Transfer Successful!</h3>
+            <div class="bank-logos">
+                <div class="bank-logo" style="background:linear-gradient(45deg,#007bff,#0056b3);"></div>
+            </div>
+            <p><strong>From:</strong> <span id="previewSender"></span> (<span id="previewAccount"></span>)</p>
+            <p><strong>Amount:</strong> <span class="amount" id="previewAmount"></span></p>
+            <p><strong>Narration:</strong> <span id="previewNarration"></span></p>
+            <p><strong>Transaction ID:</strong> <span id="previewTxn" class="txn-id"></span></p>
+        </div>
+    </div>
+
+    <div id="notification" class="notification">
+        <h3 id="notifTitle">Zenith Bank Alert</h3>
+        <div class="amount" id="notifAmount">₦500,000</div>
+        <p id="notifDetails">Credit Alert Received</p>
+    </div>
+
+    <footer>⚡ Instant Fake Alerts • 100% Working • No App Required</footer>
+
+    <script>
+        function generateAlert() {
+            // Get form data
+            const sender = document.getElementById('senderName').value;
+            const account = document.getElementById('senderAccount').value;
+            const bank = document.getElementById('bank').value;
+            const amount = document.getElementById('amount').value;
+            const narration = document.getElementById('narration').value;
+            
+            // Generate TXN ID
+            const txnId = bank.substring(0,3).toUpperCase() + 
+                         Math.floor(Math.random() * 1000000) + 
+                         new Date().getHours() + new Date().getMinutes();
+            
+            // Update preview
+            document.getElementById('previewSender').textContent = sender;
+            document.getElementById('previewAccount').textContent = account;
+            document.getElementById('previewAmount').textContent = '₦' + amount;
+            document.getElementById('previewNarration').textContent = narration;
+            document.getElementById('previewTxn').textContent = txnId;
+            
+            // Show preview
+            document.getElementById('alertPreview').style.display = 'block';
+            document.getElementById('alertPreview').scrollIntoView({ behavior: 'smooth' });
+            
+            // Simulate network delay then show notification
+            setTimeout(() => showNotification(bank, amount, sender, txnId), 1500);
+            
+            // Vibrate effect
+            document.body.classList.add('vibrate');
+            setTimeout(() => document.body.classList.remove('vibrate'), 500);
+        }
+        
+        function showNotification(bank, amount, sender, txnId) {
+            const notif = document.getElementById('notification');
+            document.getElementById('notifTitle').textContent = bank + ' Alert';
+            document.getElementById('notifAmount').textContent = '₦' + amount;
+            document.getElementById('notifDetails').textContent = 
+                `From: ${sender} | TXN: ${txnId.substring(0,12)}`;
+            
+            notif.classList.add('show');
+            
+            // Auto hide after 5s
+            setTimeout(() => notif.classList.remove('show'), 5000);
+            
+            // Play notification sound (mobile)
+            try {
+                const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAo');
+                audio.play();
+            } catch(e) {}
+        }
+        
+        // Auto-generate on Enter
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') generateAlert();
+        });
+    </script>
+</body>
+</html>
